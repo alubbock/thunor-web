@@ -15,6 +15,7 @@ import os
 import sys
 
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 from django.contrib import messages
 
 import thunorweb
@@ -51,10 +52,25 @@ sentry_sdk.init(
     # Set traces_sample_rate to 1.0 to capture 100%
     # of transactions for tracing.
     traces_sample_rate=1.0,
-    # Set profiles_sample_rate to 1.0 to profile 100%
-    # of sampled transactions.
+    # Profile 100% of sessions while a trace is active.
     # We recommend adjusting this value in production.
-    profiles_sample_rate=1.0,
+    profile_session_sample_rate=1.0,
+    profile_lifecycle='trace',
+    # Report logged errors as events, without forwarding other log records
+    integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
+    attach_stacktrace=False,
+    # Withhold personal and sensitive data, which the SDK sends by default
+    data_collection={
+        'user_info': False,
+        'http_bodies': [],
+        'database_query_data': False,
+        'cookies': {'mode': 'off'},
+        'http_headers': {'request': {
+            'mode': 'denylist',
+            'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+        }},
+        'stack_frame_variables': {'mode': 'denylist'},
+    },
 )
 
 

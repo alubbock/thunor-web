@@ -4,7 +4,7 @@ from django import template
 from django.core.serializers import serialize
 from django.db.models.query import QuerySet
 from django.utils.safestring import mark_safe
-from sentry_sdk import Hub
+import sentry_sdk
 
 import thunorweb
 
@@ -20,12 +20,12 @@ def jsonify(obj):
 
 @register.simple_tag
 def sentry_environment():
-    return Hub.current.client.options['environment']
+    return sentry_sdk.get_client().options['environment']
 
 
 @register.simple_tag
 def sentry_public_dsn():
-    return Hub.current.client.options['dsn']
+    return sentry_sdk.get_client().options['dsn']
 
 
 @register.simple_tag
