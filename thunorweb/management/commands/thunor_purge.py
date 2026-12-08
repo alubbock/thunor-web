@@ -97,7 +97,6 @@ class Command(BaseCommand):
             self._delete_if_older_than(f, STATIC_FILE_MAX_AGE_DAYS, **options)
 
     def handle(self, *args, **options):
-        ct = ContentType.objects.get_for_model(HTSDataset)
         user_id = get_user_model().objects.get(email='AnonymousUser').pk
 
         if options['dry_run']:
@@ -121,11 +120,9 @@ class Command(BaseCommand):
                 )
             if options['dry_run']:
                 continue
-            LogEntry.objects.log_action(
+            LogEntry.objects.log_actions(
                 user_id=user_id,
-                content_type_id=ct.id,
-                object_id=d.id,
-                object_repr=repr(d),
+                queryset=[d],
                 action_flag=DELETION,
                 change_message='Dataset removed after retention time elapsed',
             )
@@ -146,11 +143,11 @@ class Command(BaseCommand):
                 continue
 
             def delete_callback():
-                LogEntry.objects.log_action(
+                LogEntry.objects.create(
                     user_id=user_id,
                     content_type_id=ct_platefile.id,
                     object_id=None,
-                    object_repr=f,
+                    object_repr=f[:200],
                     action_flag=DELETION,
                     change_message='Plate file deleted after retention time elapsed',
                 )
