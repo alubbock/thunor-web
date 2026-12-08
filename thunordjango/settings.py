@@ -65,10 +65,12 @@ sentry_sdk.init(
         'http_bodies': [],
         'database_query_data': False,
         'cookies': {'mode': 'off'},
-        'http_headers': {'request': {
-            'mode': 'denylist',
-            'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
-        }},
+        'http_headers': {
+            'request': {
+                'mode': 'denylist',
+                'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+            }
+        },
         'stack_frame_variables': {'mode': 'denylist'},
     },
 )
