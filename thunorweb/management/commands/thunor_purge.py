@@ -24,8 +24,7 @@ STATIC_FILE_MAX_AGE_DAYS = 370
 
 
 class Command(BaseCommand):
-    help = 'Remove old and expired files and datasets no longer needed by ' \
-           'Thunor'
+    help = 'Remove old and expired files and datasets no longer needed by Thunor'
 
     def __init__(self, *args, **kwargs):
         super(Command, self).__init__(*args, **kwargs)
@@ -33,15 +32,18 @@ class Command(BaseCommand):
         self.size_deleted = 0
 
     def add_arguments(self, parser):
-        parser.add_argument('--dry-run', action='store_true',
-                            help='Don\'t actually delete anything',)
+        parser.add_argument(
+            '--dry-run',
+            action='store_true',
+            help="Don't actually delete anything",
+        )
 
-    def _delete_if_older_than(self, file, min_age_days, delete_callback=None,
-                              **options):
+    def _delete_if_older_than(
+        self, file, min_age_days, delete_callback=None, **options
+    ):
         if not os.path.isfile(file):
             return
-        date_cutoff = datetime.datetime.now() - datetime.timedelta(
-            days=min_age_days)
+        date_cutoff = datetime.datetime.now() - datetime.timedelta(days=min_age_days)
         f_stat = os.stat(file)
         last_mod = datetime.datetime.utcfromtimestamp(f_stat.st_mtime)
         if last_mod > date_cutoff:
@@ -54,7 +56,7 @@ class Command(BaseCommand):
                 'Delete {} (last modified: {}, size: {:.2f}MiB)'.format(
                     os.path.basename(file),
                     last_mod.strftime('%Y-%m-%d %H:%M:%S'),
-                    size_mb
+                    size_mb,
                 )
             )
         self.size_deleted += size_mb
@@ -100,20 +102,23 @@ class Command(BaseCommand):
 
         if options['dry_run']:
             self.stdout.write(
-                self.style.WARNING('Dry run only (no delete commands will '
-                                   'be executed)'))
+                self.style.WARNING('Dry run only (no delete commands will be executed)')
+            )
 
         self._delete_old_bundles(*args, **options)
 
         # Delete datasets marked for deletion if retention time has expired
         if int(options['verbosity']) > INFO_THRESHOLD:
             sys.stdout.write('Delete expired datasets\n')
-        for d in HTSDataset.objects.filter(deleted_date__lt=(
-            timezone.now() - timedelta(days=settings.DATASET_RETENTION_DAYS)
-        )):
+        for d in HTSDataset.objects.filter(
+            deleted_date__lt=(
+                timezone.now() - timedelta(days=settings.DATASET_RETENTION_DAYS)
+            )
+        ):
             if int(options['verbosity']) >= VERBOSE_THRESHOLD:
-                self.stdout.write('Remove dataset {} (deleted on {})'.format(
-                    d, d.modified_date))
+                self.stdout.write(
+                    'Remove dataset {} (deleted on {})'.format(d, d.modified_date)
+                )
             if options['dry_run']:
                 continue
             LogEntry.objects.log_action(
@@ -122,7 +127,7 @@ class Command(BaseCommand):
                 object_id=d.id,
                 object_repr=repr(d),
                 action_flag=DELETION,
-                change_message='Dataset removed after retention time elapsed'
+                change_message='Dataset removed after retention time elapsed',
             )
             d.delete()
 
@@ -147,13 +152,18 @@ class Command(BaseCommand):
                     object_id=None,
                     object_repr=f,
                     action_flag=DELETION,
-                    change_message='Plate file deleted after retention '
-                                   'time elapsed'
+                    change_message='Plate file deleted after retention time elapsed',
                 )
-            self._delete_if_older_than(f,
-                                       settings.NON_DATASET_UPLOAD_RETENTION_DAYS,
-                                       delete_callback=delete_callback,
-                                       **options)
 
-        self.stdout.write('Deleted {} files, total size {:.2f}MiB'.format(
-            self.num_deleted, self.size_deleted))
+            self._delete_if_older_than(
+                f,
+                settings.NON_DATASET_UPLOAD_RETENTION_DAYS,
+                delete_callback=delete_callback,
+                **options,
+            )
+
+        self.stdout.write(
+            'Deleted {} files, total size {:.2f}MiB'.format(
+                self.num_deleted, self.size_deleted
+            )
+        )

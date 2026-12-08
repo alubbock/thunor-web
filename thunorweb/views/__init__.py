@@ -17,15 +17,14 @@ def is_ajax(request):
 def _assert_has_perm(request, dataset, perm_required):
     if dataset.deleted_date is not None:
         raise Http404()
-    if not settings.LOGIN_REQUIRED and not \
-            request.user.is_authenticated:
+    if not settings.LOGIN_REQUIRED and not request.user.is_authenticated:
         anon_group = Group.objects.get(name='Public')
         anon_perm_checker = ObjectPermissionChecker(anon_group)
         if not anon_perm_checker.has_perm(perm_required, dataset):
             raise Http404()
-    elif dataset.owner_id != request.user.id and not \
-            request.user.has_perm(
-                perm_required, dataset):
+    elif dataset.owner_id != request.user.id and not request.user.has_perm(
+        perm_required, dataset
+    ):
         raise Http404()
 
 
@@ -35,6 +34,7 @@ def login_required_unless_public(func):
             return login_required(func)(*args, **kwargs)
         else:
             return func(*args, **kwargs)
+
     return wrap
 
 
@@ -55,10 +55,13 @@ def handler500(request):
 @login_required_unless_public
 def home(request):
     user_has_datasets = HTSDataset.objects.filter(
-        owner=request.user.id, deleted_date=None).exists()
-    return render(request, 'home.html', {'user_has_datasets':
-                                         user_has_datasets,
-                                         'back_link': False})
+        owner=request.user.id, deleted_date=None
+    ).exists()
+    return render(
+        request,
+        'home.html',
+        {'user_has_datasets': user_has_datasets, 'back_link': False},
+    )
 
 
 @login_required

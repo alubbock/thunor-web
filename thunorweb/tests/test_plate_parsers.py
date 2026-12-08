@@ -23,15 +23,12 @@ class TestPlateParsers(TestCase):
             # convert HDF to CSV in memory
             with open(get_thunor_test_file('testdata/hts007.h5'), 'rb') as hts007:
                 thunor.io.write_vanderbilt_hts(
-                    df_data=thunor.io.read_hdf(hts007),
-                    filename=csv_buffer,
-                    sep=','
+                    df_data=thunor.io.read_hdf(hts007), filename=csv_buffer, sep=','
                 )
 
             csv_buffer.seek(0)
 
-            pfp = PlateFileParser(File(csv_buffer, name='test.csv'),
-                                  dataset=self.d)
+            pfp = PlateFileParser(File(csv_buffer, name='test.csv'), dataset=self.d)
             results = pfp.parse_all()
 
         assert len(results) == 1
@@ -39,12 +36,12 @@ class TestPlateParsers(TestCase):
         assert results[0]['file_format'] == 'Vanderbilt HTS Core'
 
     def test_parse_incucyte(self):
-        with open(get_thunor_test_file('testdata/test_incucyte_minimal.txt'),
-                  'rb') as testfile:
+        with open(
+            get_thunor_test_file('testdata/test_incucyte_minimal.txt'), 'rb'
+        ) as testfile:
             filedata = io.BytesIO(testfile.read())
 
-        pfp = PlateFileParser(File(filedata, name='test.txt'),
-                              dataset=self.d)
+        pfp = PlateFileParser(File(filedata, name='test.txt'), dataset=self.d)
         results = pfp.parse_all()
 
         assert len(results) == 1

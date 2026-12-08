@@ -19,7 +19,7 @@ class GroupAdmin(admin.ModelAdmin):
             fieldsets = super(GroupAdmin, self).get_fieldsets(request, obj)
         else:
             # Non-superusers can't see group permissions
-            fieldsets = ((None, {'fields': ('name', 'users')}), )
+            fieldsets = ((None, {'fields': ('name', 'users')}),)
 
         return fieldsets
 
@@ -27,8 +27,7 @@ class GroupAdmin(admin.ModelAdmin):
         return Group.objects.exclude(name='Public')
 
     def save_model(self, request, obj, form, change):
-        if not request.user.is_superuser and 'permissions' in \
-                form.cleaned_data:
+        if not request.user.is_superuser and 'permissions' in form.cleaned_data:
             raise PermissionDenied()
         super(GroupAdmin, self).save_model(request, obj, form, change)
 

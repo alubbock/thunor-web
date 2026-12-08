@@ -28,9 +28,7 @@ from thunorweb.views.datasets import license_accepted
 def _cached_file(dataset, file_type, protocol):
     try:
         file = HTSDatasetFile.objects.get(
-            dataset_id=dataset.id,
-            file_type=file_type,
-            file_type_protocol=protocol
+            dataset_id=dataset.id, file_type=file_type, file_type_protocol=protocol
         )
     except HTSDatasetFile.DoesNotExist:
         return None
@@ -44,8 +42,7 @@ def _cached_file(dataset, file_type, protocol):
 
 def _plain_response(response_text):
     response = HttpResponse(response_text, content_type='text/plain')
-    response['Content-Disposition'] = \
-        'attachment; filename="download_failed.txt"'
+    response['Content-Disposition'] = 'attachment; filename="download_failed.txt"'
     return response
 
 
@@ -56,22 +53,42 @@ def download_fit_params(request, dataset_id, stat_type):
     file_name = 'fit_params_{}_{}.tsv'.format(stat_type, dataset_id)
     file_type_protocol = 1
     param_names = {
-        'dip': ('aa', 'aa_obs', 'emax', 'emax_rel', 'emax_obs', 'emax_obs_rel',
-                'einf', 'ec50', 'ic50', 'hill'),
-        'viability': ('aa', 'aa_obs', 'emax', 'emax_obs', 'einf', 'ec50',
-                      'ic50', 'hill')
+        'dip': (
+            'aa',
+            'aa_obs',
+            'emax',
+            'emax_rel',
+            'emax_obs',
+            'emax_obs_rel',
+            'einf',
+            'ec50',
+            'ic50',
+            'hill',
+        ),
+        'viability': (
+            'aa',
+            'aa_obs',
+            'emax',
+            'emax_obs',
+            'einf',
+            'ec50',
+            'ic50',
+            'hill',
+        ),
     }
 
     try:
         dataset = HTSDataset.objects.get(pk=dataset_id, deleted_date=None)
     except (HTSDataset.DoesNotExist, ValueError):
-        return _plain_response('This dataset does not exist, or you do not '
-                               'have permission to access it.')
+        return _plain_response(
+            'This dataset does not exist, or you do not have permission to access it.'
+        )
 
     _assert_has_perm(request, dataset, 'download_data')
     if not license_accepted(request, dataset):
-        return _plain_response('You must accept the dataset license to '
-                               'download this file')
+        return _plain_response(
+            'You must accept the dataset license to download this file'
+        )
 
     mod_date = timezone.now()
     file = _cached_file(dataset, file_type, file_type_protocol)
@@ -79,9 +96,12 @@ def download_fit_params(request, dataset_id, stat_type):
     # Additional cache invalidation: curve fits were generated after the
     # cached file
     if file:
-        if file.creation_date < CurveFitSet.objects.get(
-                    dataset_id=dataset_id, stat_type=stat_type
-                ).calculation_end:
+        if (
+            file.creation_date
+            < CurveFitSet.objects.get(
+                dataset_id=dataset_id, stat_type=stat_type
+            ).calculation_end
+        ):
             file = None
 
     if file:
@@ -89,12 +109,12 @@ def download_fit_params(request, dataset_id, stat_type):
     else:
         try:
             # Fetch the DIP rates from the DB
-            base_params = df_curve_fits(dataset.id, stat_type,
-                                        drug_ids=None, cell_line_ids=None)
+            base_params = df_curve_fits(
+                dataset.id, stat_type, drug_ids=None, cell_line_ids=None
+            )
         except NoDataException:
             return _plain_response(
-                'The requested parameter set does not exist for the '
-                'specified dataset'
+                'The requested parameter set does not exist for the specified dataset'
             )
 
         # Fit Hill curves and compute parameters
@@ -107,7 +127,7 @@ def download_fit_params(request, dataset_id, stat_type):
             include_hill=True,
             include_emax=True,
             include_einf=True,
-            include_response_values=False
+            include_response_values=False,
         )
         fp.reset_index('dataset_id', drop=True, inplace=True)
         # Remove -ve AA values
@@ -125,10 +145,7 @@ def download_fit_params(request, dataset_id, stat_type):
         df, created = HTSDatasetFile.objects.get_or_create(
             dataset=dataset,
             file_type=file_type,
-            defaults={
-                'file_type_protocol': file_type_protocol,
-                'file': stored_file
-            }
+            defaults={'file_type_protocol': file_type_protocol, 'file': stored_file},
         )
         if not created:
             df.file_type_protocol = file_type_protocol
@@ -136,14 +153,18 @@ def download_fit_params(request, dataset_id, stat_type):
             df.creation_date = mod_date
             df.save()
 
-    if default_storage.__class__.__name__ == "S3Storage":
+    if default_storage.__class__.__name__ == 'S3Storage':
         return redirect(df.file.url)
 
     full_path = os.path.join(settings.MEDIA_ROOT, df.file.name)
     output_filename = '{}_{}_params.tsv'.format(dataset.name, stat_type)
 
-    return serve_file(request, full_path, rename_to=output_filename,
-                      content_type='text/tab-separated-values')
+    return serve_file(
+        request,
+        full_path,
+        rename_to=output_filename,
+        content_type='text/tab-separated-values',
+    )
 
 
 def _generate_dataset_hdf5(dataset, regenerate_cache=False):
@@ -162,7 +183,7 @@ def _generate_dataset_hdf5(dataset, regenerate_cache=False):
             drug_id=None,
             cell_line_id=None,
             assay=None,
-            for_export=True
+            for_export=True,
         )
 
         buf = BytesIO()
@@ -173,10 +194,7 @@ def _generate_dataset_hdf5(dataset, regenerate_cache=False):
         df, created = HTSDatasetFile.objects.get_or_create(
             dataset=dataset,
             file_type=file_type,
-            defaults={
-                'file_type_protocol': file_type_protocol,
-                'file': stored_file
-            }
+            defaults={'file_type_protocol': file_type_protocol, 'file': stored_file},
         )
         if not created:
             df.file_type_protocol = file_type_protocol
@@ -197,22 +215,24 @@ def download_dataset_hdf5(request, dataset_id):
 
     _assert_has_perm(request, dataset, 'download_data')
     if not license_accepted(request, dataset):
-        return _plain_response('You must accept the dataset license to '
-                               'download this file')
+        return _plain_response(
+            'You must accept the dataset license to download this file'
+        )
 
     try:
         df = _generate_dataset_hdf5(dataset)
     except NoDataException:
         return _plain_response('No data found for this request')
 
-    if default_storage.__class__.__name__ == "S3Storage":
+    if default_storage.__class__.__name__ == 'S3Storage':
         return redirect(df.file.url)
 
     full_path = os.path.join(settings.MEDIA_ROOT, df.file.name)
     output_filename = '{}.h5'.format(dataset.name)
 
-    return serve_file(request, full_path, rename_to=output_filename,
-                      content_type='application/x-hdf5')
+    return serve_file(
+        request, full_path, rename_to=output_filename, content_type='application/x-hdf5'
+    )
 
 
 def _generate_dip_rates(dataset, regenerate_cache=False):
@@ -232,8 +252,9 @@ def _generate_dip_rates(dataset, regenerate_cache=False):
         n_drugs = expt['drug'].apply(len).max()
         expt = _unstack_doses(expt).reset_index()
 
-        wells = Well.objects.filter(plate__dataset_id=dataset.id
-                                    ).select_related('plate')
+        wells = Well.objects.filter(plate__dataset_id=dataset.id).select_related(
+            'plate'
+        )
 
         if ctrl is None:
             df_data = expt
@@ -243,26 +264,32 @@ def _generate_dip_rates(dataset, regenerate_cache=False):
 
         df_data.drop(columns=['plate', 'dataset'], inplace=True)
 
-        well_df = pd.DataFrame({
-            'well_id': well.id,
-            'plate': well.plate.name,
-            'well_num': well.well_num,
-            'well': well.plate.well_id_to_name(well.well_num)
-        } for well in wells)
+        well_df = pd.DataFrame(
+            {
+                'well_id': well.id,
+                'plate': well.plate.name,
+                'well_num': well.well_num,
+                'well': well.plate.well_id_to_name(well.well_num),
+            }
+            for well in wells
+        )
 
         df_data = df_data.merge(well_df, on='well_id')
 
-        df_data.rename(columns={f'dose{n+1}': f'drug{n+1}.conc'
-                                for n in range(n_drugs)},
-                       inplace=True)
+        df_data.rename(
+            columns={f'dose{n + 1}': f'drug{n + 1}.conc' for n in range(n_drugs)},
+            inplace=True,
+        )
         df_data.rename(columns={'cell_line': 'cell.line'}, inplace=True)
 
         df_data.sort_values(['plate', 'well_num'], inplace=True)
 
-        columns = ['plate', 'well', 'cell.line'] + \
-            [f'drug{n+1}' for n in range(n_drugs)] + \
-            [f'drug{n+1}.conc' for n in range(n_drugs)] + \
-            ['dip_rate', 'dip_fit_std_err']
+        columns = (
+            ['plate', 'well', 'cell.line']
+            + [f'drug{n + 1}' for n in range(n_drugs)]
+            + [f'drug{n + 1}.conc' for n in range(n_drugs)]
+            + ['dip_rate', 'dip_fit_std_err']
+        )
         df_data = df_data[columns]
 
         buf = BytesIO()
@@ -274,10 +301,7 @@ def _generate_dip_rates(dataset, regenerate_cache=False):
         df, created = HTSDatasetFile.objects.get_or_create(
             dataset=dataset,
             file_type=file_type,
-            defaults={
-                'file_type_protocol': file_type_protocol,
-                'file': stored_file
-            }
+            defaults={'file_type_protocol': file_type_protocol, 'file': stored_file},
         )
         if not created:
             df.file_type_protocol = file_type_protocol
@@ -298,19 +322,24 @@ def download_dip_rates(request, dataset_id):
 
     _assert_has_perm(request, dataset, 'download_data')
     if not license_accepted(request, dataset):
-        return _plain_response('You must accept the dataset license to '
-                               'download this file')
+        return _plain_response(
+            'You must accept the dataset license to download this file'
+        )
 
     try:
         df = _generate_dip_rates(dataset)
     except NoDataException:
         return _plain_response('No data found for this request')
 
-    if default_storage.__class__.__name__ == "S3Storage":
+    if default_storage.__class__.__name__ == 'S3Storage':
         return redirect(df.file.url)
 
     full_path = os.path.join(settings.MEDIA_ROOT, df.file.name)
     output_filename = '{}_dip_rates.tsv'.format(dataset.name)
 
-    return serve_file(request, full_path, rename_to=output_filename,
-                      content_type='text/tab-separated-values')
+    return serve_file(
+        request,
+        full_path,
+        rename_to=output_filename,
+        content_type='text/tab-separated-values',
+    )

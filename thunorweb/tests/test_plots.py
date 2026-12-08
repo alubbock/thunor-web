@@ -16,10 +16,10 @@ class TestPlots(TestCase):
     @classmethod
     def setUpTestData(cls):
         UserModel = get_user_model()
-        cls.user = UserModel.objects.get(
-            email='test@example.com')
+        cls.user = UserModel.objects.get(email='test@example.com')
         cls.other_user = UserModel.objects.create_user(
-            email='test2@example.com', password='test')
+            email='test2@example.com', password='test'
+        )
 
         c = Client()
         c.force_login(cls.user)
@@ -34,32 +34,23 @@ class TestPlots(TestCase):
         cltags = []
         drtags = []
         for tag_num in range(num_tags):
-            cltags.append(CellLineTag(
-                tag_name='tag{}'.format(tag_num),
-                owner=cls.user
-            ))
-            drtags.append(DrugTag(
-                tag_name='tag{}'.format(tag_num),
-                owner=cls.user
-            ))
+            cltags.append(CellLineTag(tag_name='tag{}'.format(tag_num), owner=cls.user))
+            drtags.append(DrugTag(tag_name='tag{}'.format(tag_num), owner=cls.user))
         CellLineTag.objects.bulk_create(cltags)
         DrugTag.objects.bulk_create(drtags)
         for tag_num in range(num_tags):
-            idx = range(tag_num * entities_per_tag,
-                        tag_num * (entities_per_tag + 1))
+            idx = range(tag_num * entities_per_tag, tag_num * (entities_per_tag + 1))
             cltags[tag_num].cell_lines.set([cell_lines[0]])
             drtags[tag_num].drugs.set([drugs[i] for i in idx])
 
         # Get the dataset groupings
-        response = c.get(reverse('thunorweb:ajax_dataset_groupings',
-                                 args=[cls.d.id]))
+        response = c.get(reverse('thunorweb:ajax_dataset_groupings', args=[cls.d.id]))
         assert response.status_code == HTTP_OK
         cls.groupings = json.loads(response.content)
 
     def test_plots_page(self):
         self.client.force_login(self.user)
-        resp = self.client.get(reverse('thunorweb:plots'),
-                               {'dataset': self.d.id})
+        resp = self.client.get(reverse('thunorweb:plots'), {'dataset': self.d.id})
         self.assertEqual(resp.status_code, HTTP_OK)
 
     def test_time_course(self):
@@ -67,14 +58,15 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['json'])
         resp = self.client.get(
             url,
-            {'plotType': 'tc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'overlayDipFit': 'true',
-             'logTransform': 'log2'
-             }
+            {
+                'plotType': 'tc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'overlayDipFit': 'true',
+                'logTransform': 'log2',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -83,14 +75,15 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['csv'])
         resp = self.client.get(
             url,
-            {'plotType': 'tc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'overlayDipFit': 'true',
-             'logTransform': 'log2'
-             }
+            {
+                'plotType': 'tc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'overlayDipFit': 'true',
+                'logTransform': 'log2',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -99,14 +92,15 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['html'])
         resp = self.client.get(
             url,
-            {'plotType': 'tc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'overlayDipFit': 'true',
-             'logTransform': 'log2'
-             }
+            {
+                'plotType': 'tc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'overlayDipFit': 'true',
+                'logTransform': 'log2',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -115,15 +109,16 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['html'])
         resp = self.client.get(
             url,
-            {'plotType': 'tc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'overlayDipFit': 'true',
-             'logTransform': 'log2',
-             'download': '1'
-             }
+            {
+                'plotType': 'tc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'overlayDipFit': 'true',
+                'logTransform': 'log2',
+                'download': '1',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -132,12 +127,13 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['pdf'])
         resp = self.client.get(
             url,
-            {'plotType': 'tc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or ''
-             }
+            {
+                'plotType': 'tc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_INVALID_REQUEST)
 
@@ -146,14 +142,15 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['json'])
         resp = self.client.get(
             url,
-            {'plotType': 'tc',
-             'datasetId': self.d.id,
-             'c': 999999999999,
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'overlayDipFit': 'true',
-             'logTransform': 'log2'
-             }
+            {
+                'plotType': 'tc',
+                'datasetId': self.d.id,
+                'c': 999999999999,
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'overlayDipFit': 'true',
+                'logTransform': 'log2',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_INVALID_REQUEST)
 
@@ -162,13 +159,14 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['json'])
         resp = self.client.get(
             url,
-            {'plotType': 'drc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'drMetric': 'dip'
-             }
+            {
+                'plotType': 'drc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'drMetric': 'dip',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -177,13 +175,14 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['json'])
         resp = self.client.get(
             url,
-            {'plotType': 'drc',
-             'datasetId': self.d.id,
-             'c': self.groupings['cellLines'][0]['id'],
-             'd': self.groupings['drugs'][0]['id'],
-             'assay': self.groupings['dipAssay'] or '',
-             'drMetric': 'viability'
-             }
+            {
+                'plotType': 'drc',
+                'datasetId': self.d.id,
+                'c': self.groupings['cellLines'][0]['id'],
+                'd': self.groupings['drugs'][0]['id'],
+                'assay': self.groupings['dipAssay'] or '',
+                'drMetric': 'viability',
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -196,12 +195,9 @@ class TestPlots(TestCase):
             'c': [c['id'] for c in self.groupings['cellLines']],
             'd': self.groupings['drugs'][0]['id'],
             'drMetric': 'dip',
-            'drPar': 'ic50'
+            'drPar': 'ic50',
         }
-        resp = self.client.get(
-            url,
-            argdict
-        )
+        resp = self.client.get(url, argdict)
         self.assertEqual(resp.status_code, HTTP_OK)
 
     def test_ic50_ec50_scatter_plot_all_cell_lines(self):
@@ -215,12 +211,9 @@ class TestPlots(TestCase):
             'drMetric': 'dip',
             'drPar': 'ic50',
             'drParTwo': 'ec50',
-            'drParOrder': 'emax_obs'
+            'drParOrder': 'emax_obs',
         }
-        resp = self.client.get(
-            url,
-            argdict
-        )
+        resp = self.client.get(url, argdict)
         self.assertEqual(resp.status_code, HTTP_OK)
 
     def test_ic50_ec50_box_plot_tags(self):
@@ -229,28 +222,20 @@ class TestPlots(TestCase):
         argdict = {
             'plotType': 'drpar',
             'datasetId': self.d.id,
-            'cT': [c['id'] for c in self.groupings['cellLineTags'][0][
-                'options']],
+            'cT': [c['id'] for c in self.groupings['cellLineTags'][0]['options']],
             'dT': [d['id'] for d in self.groupings['drugTags'][0]['options']],
             'drMetric': 'dip',
             'drPar': 'ic50',
-            'drParOrder': 'emax_obs'
+            'drParOrder': 'emax_obs',
         }
-        resp = self.client.get(
-            url,
-            argdict
-        )
+        resp = self.client.get(url, argdict)
         self.assertEqual(resp.status_code, HTTP_OK)
 
     def test_qc_dip_boxplot(self):
         self.client.force_login(self.user)
         url = reverse('thunorweb:ajax_plot', args=['json'])
         resp = self.client.get(
-            url,
-            {'plotType': 'qc',
-             'qcView': 'ctrldipbox',
-             'datasetId': self.d.id
-             }
+            url, {'plotType': 'qc', 'qcView': 'ctrldipbox', 'datasetId': self.d.id}
         )
         self.assertEqual(resp.status_code, HTTP_OK)
 
@@ -259,10 +244,11 @@ class TestPlots(TestCase):
         url = reverse('thunorweb:ajax_plot', args=['json'])
         resp = self.client.get(
             url,
-            {'plotType': 'qc',
-             'qcView': 'dipplatemap',
-             'datasetId': self.d.id,
-             'plateId': self.d.plate_set.first().id
-             }
+            {
+                'plotType': 'qc',
+                'qcView': 'dipplatemap',
+                'datasetId': self.d.id,
+                'plateId': self.d.plate_set.first().id,
+            },
         )
         self.assertEqual(resp.status_code, HTTP_OK)

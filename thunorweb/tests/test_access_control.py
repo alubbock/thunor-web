@@ -12,8 +12,10 @@ class TestAccessControl(TestCase):
     def test_access_home(self):
         response = self.client.get(reverse('thunorweb:home'))
 
-        self.assertRedirects(response, '{}?next={}'.format(
-            reverse('account_login'), reverse('thunorweb:home')))
+        self.assertRedirects(
+            response,
+            '{}?next={}'.format(reverse('account_login'), reverse('thunorweb:home')),
+        )
 
     @override_settings(LOGIN_REQUIRED=False)
     def test_access_home_anon(self):

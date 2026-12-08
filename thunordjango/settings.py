@@ -31,8 +31,9 @@ try:
             if line.startswith('#') or not line:
                 continue
             var_name, var_val = line.split('=', 1)
-            if (var_val[0] == "'" and var_val[-1] == "'") or \
-                    (var_val[0] == '"' and var_val[-1] == '"'):
+            if (var_val[0] == "'" and var_val[-1] == "'") or (
+                var_val[0] == '"' and var_val[-1] == '"'
+            ):
                 var_val = var_val[1:-1]
             print('Setting {} from thunor-dev.env'.format(var_name))
             os.environ[var_name] = var_val
@@ -45,8 +46,9 @@ DEBUG = os.environ['DJANGO_DEBUG'].lower() == 'true'
 # Initialise sentry error handler
 sentry_sdk.init(
     dsn=os.environ.get('DJANGO_SENTRY_DSN', None),
-    environment=os.environ.get('DJANGO_SENTRY_ENVIRONMENT',
-                               'development' if DEBUG else 'production'),
+    environment=os.environ.get(
+        'DJANGO_SENTRY_ENVIRONMENT', 'development' if DEBUG else 'production'
+    ),
     release=thunorweb.__version__,
     # Set traces_sample_rate to 1.0 to capture 100%
     # of transactions for tracing.
@@ -72,7 +74,9 @@ if DEBUG:
 SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 
 HOSTNAME = os.environ.get('DJANGO_HOSTNAME', 'localhost')
-ALLOWED_HOSTS = [HOSTNAME, ]
+ALLOWED_HOSTS = [
+    HOSTNAME,
+]
 
 INTERNAL_IPS = '127.0.0.1'
 
@@ -94,13 +98,13 @@ INSTALLED_APPS = [
     'guardian',
     'crispy_forms',
     'crispy_bootstrap3',
-    'webpack_loader'
+    'webpack_loader',
 ]
 
 
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap3"
+CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap3'
 
-CRISPY_TEMPLATE_PACK = "bootstrap3"
+CRISPY_TEMPLATE_PACK = 'bootstrap3'
 
 SITE_ID = 1
 MIGRATION_MODULES = {
@@ -112,6 +116,7 @@ MIDDLEWARE = []
 if DEBUG:
     try:
         import debug_toolbar
+
         INSTALLED_APPS += ['debug_toolbar']
         MIDDLEWARE += ['debug_toolbar.middleware.DebugToolbarMiddleware']
     except ImportError:
@@ -146,7 +151,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'thunorweb.context_processors.thunor_options'
+                'thunorweb.context_processors.thunor_options',
             ],
         },
     },
@@ -183,11 +188,11 @@ if DATABASE_SETTING == 'postgres':
         'default': {
             'ENGINE': 'django.db.backends.postgresql_psycopg2',
             'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
-            'NAME': os.environ.get('POSTGRES_DB', False) or
-                    os.environ.get('POSTGRES_USER', 'postgres'),
+            'NAME': os.environ.get('POSTGRES_DB', False)
+            or os.environ.get('POSTGRES_USER', 'postgres'),
             'USER': os.environ.get('POSTGRES_USER', 'postgres'),
             'PASSWORD': os.environ['POSTGRES_PASSWORD'],
-            'PORT': os.environ.get('POSTGRES_PORT', '')
+            'PORT': os.environ.get('POSTGRES_PORT', ''),
         }
     }
 else:
@@ -200,36 +205,32 @@ if 'DJANGO_REDIS_URL' in os.environ:
         'LOCATION': os.environ['DJANGO_REDIS_URL'],
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-        }
+        },
     }
 elif os.environ.get('DJANGO_DB_CACHE', 'false').lower() == 'true':
     CACHES['default'] = {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
-        'LOCATION': 'thunor_cache'
+        'LOCATION': 'thunor_cache',
     }
 elif DEBUG:
-    CACHES['default'] = {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'
-    }
+    CACHES['default'] = {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}
 else:
-    CACHES['default'] = {
-        'BACKEND': 'django.core.cache.backends.dummy.DummyCache'
-    }
+    CACHES['default'] = {'BACKEND': 'django.core.cache.backends.dummy.DummyCache'}
 
 if 'AWS_S3_SECRET_ACCESS_KEY' in os.environ:
     logger.debug('Enabling S3 storage')
     STORAGES = {
-        "default": {
-            "BACKEND": "storages.backends.s3.S3Storage",
-            "OPTIONS": {
-                "bucket_name": os.environ["AWS_S3_BUCKET_NAME"],
-                "region_name": os.environ.get("AWS_S3_REGION_NAME"),
-                "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL")
-            }
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'bucket_name': os.environ['AWS_S3_BUCKET_NAME'],
+                'region_name': os.environ.get('AWS_S3_REGION_NAME'),
+                'endpoint_url': os.environ.get('AWS_S3_ENDPOINT_URL'),
+            },
         },
-        "staticfiles": {
-            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
-        }
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
     }
 
 
@@ -240,26 +241,26 @@ AUTHENTICATION_BACKENDS = (
     # `allauth` specific authentication methods, such as login by e-mail
     'allauth.account.auth_backends.AuthenticationBackend',
     # Needed for per-object permissions
-    'guardian.backends.ObjectPermissionBackend'
+    'guardian.backends.ObjectPermissionBackend',
 )
-THUNOR_USE_TLS = os.environ.get(
-    'DJANGO_ACCOUNTS_TLS', 'false').lower() == 'true'
+THUNOR_USE_TLS = os.environ.get('DJANGO_ACCOUNTS_TLS', 'false').lower() == 'true'
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https' if THUNOR_USE_TLS else 'http'
 ACCOUNT_AUTHENTICATION_METHOD = 'email'
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = os.environ.get(
-    'THUNOR_EMAIL_VERIFICATION',
-    'none' if DEBUG and not EMAIL_ENABLED else 'mandatory'
+    'THUNOR_EMAIL_VERIFICATION', 'none' if DEBUG and not EMAIL_ENABLED else 'mandatory'
 )
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
-ACCOUNT_FORMS = {'login': 'thunorweb.forms.CentredAuthForm',
-                 'change_password': 'thunorweb.forms.ChangePasswordForm',
-                 'reset_password': 'thunorweb.forms.ResetPasswordForm',
-                 'reset_password_from_key': 'thunorweb.forms.ResetPasswordKeyForm',
-                 'set_password': 'thunorweb.forms.SetPasswordForm',
-                 'signup': 'thunorweb.forms.SignUpForm',
-                 'add_email': 'thunorweb.forms.AddEmailForm'}
+ACCOUNT_FORMS = {
+    'login': 'thunorweb.forms.CentredAuthForm',
+    'change_password': 'thunorweb.forms.ChangePasswordForm',
+    'reset_password': 'thunorweb.forms.ResetPasswordForm',
+    'reset_password_from_key': 'thunorweb.forms.ResetPasswordKeyForm',
+    'set_password': 'thunorweb.forms.SetPasswordForm',
+    'signup': 'thunorweb.forms.SignUpForm',
+    'add_email': 'thunorweb.forms.AddEmailForm',
+}
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_EMAIL_SUBJECT_PREFIX = ''
@@ -271,12 +272,9 @@ if not DEBUG and THUNOR_USE_TLS:
 LOGIN_REDIRECT_URL = 'thunorweb:home'
 
 # Can public datasets be accessed without login
-LOGIN_REQUIRED = os.environ.get('THUNOR_LOGIN_REQUIRED', 'true').lower() == \
-                 'true'
+LOGIN_REQUIRED = os.environ.get('THUNOR_LOGIN_REQUIRED', 'true').lower() == 'true'
 
-MESSAGE_TAGS = {
-    messages.ERROR: 'danger'
-}
+MESSAGE_TAGS = {messages.ERROR: 'danger'}
 
 # Password validation
 # https://docs.djangoproject.com/en/1.10/ref/settings/#auth-password-validators
@@ -298,8 +296,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 INVITATIONS_GONE_ON_ACCEPT_ERROR = False
-INVITATIONS_INVITATION_ONLY = os.environ.get('THUNOR_SIGNUP_OPEN',
-                                             'false').lower() == 'false'
+INVITATIONS_INVITATION_ONLY = (
+    os.environ.get('THUNOR_SIGNUP_OPEN', 'false').lower() == 'false'
+)
 INVITATIONS_ACCEPT_INVITE_AFTER_SIGNUP = True
 ACCOUNT_ADAPTER = 'invitations.models.InvitationsAdapter'
 INVITATIONS_ADAPTER = ACCOUNT_ADAPTER
@@ -329,7 +328,7 @@ if os.path.exists(CONTAINER_STATIC_ROOT):
     STATIC_ROOT = CONTAINER_STATIC_ROOT
 else:
     STATIC_ROOT = os.path.join(STATE_DIR, 'thunor-static')
-STATICFILES_DIRS = (os.path.join(STATE_DIR, 'webpack-bundles'), )
+STATICFILES_DIRS = (os.path.join(STATE_DIR, 'webpack-bundles'),)
 WEBPACK_LOADER = {
     'DEFAULT': {
         'CACHE': not DEBUG,
@@ -337,15 +336,17 @@ WEBPACK_LOADER = {
         'STATS_FILE': os.path.join(STATIC_ROOT, 'webpack-stats.json'),
         'POLL_INTERVAL': 0.1,
         'TIMEOUT': None,
-        'IGNORE': [r'.+\.map']
+        'IGNORE': [r'.+\.map'],
     }
 }
 
-MEDIA_ROOT = os.environ.get('DJANGO_MEDIA_ROOT', os.path.join(STATE_DIR,
-                                                              'thunor-files'))
+MEDIA_ROOT = os.environ.get(
+    'DJANGO_MEDIA_ROOT', os.path.join(STATE_DIR, 'thunor-files')
+)
 MEDIA_URL = os.environ.get('DJANGO_MEDIA_URL', '/_state/thunor-files/')
-DATA_UPLOAD_MAX_NUMBER_FIELDS = int(os.environ.get(
-    'DJANGO_UPLOAD_MAX_NUMBER_FIELDS', 1000))
+DATA_UPLOAD_MAX_NUMBER_FIELDS = int(
+    os.environ.get('DJANGO_UPLOAD_MAX_NUMBER_FIELDS', 1000)
+)
 
 # These DOWNLOADS_* settings need to match nginx config unless using S3
 DOWNLOADS_PREFIX = 'downloads'
@@ -363,22 +364,18 @@ NON_DATASET_UPLOAD_RETENTION_DAYS = 7
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': not DEBUG,
-    'filters': {
-        'require_debug_false': {
-            '()': 'django.utils.log.RequireDebugFalse'
-        }
-    },
+    'filters': {'require_debug_false': {'()': 'django.utils.log.RequireDebugFalse'}},
     'formatters': {
         'verbose': {
             'format': '%(levelname)s %(asctime)s %(module)s '
-                      '%(process)d %(thread)d %(message)s'
+            '%(process)d %(thread)d %(message)s'
         },
     },
     'handlers': {
         'console': {
             'level': 'DEBUG',
             'class': 'logging.StreamHandler',
-            'formatter': 'verbose'
+            'formatter': 'verbose',
         }
     },
     'loggers': {

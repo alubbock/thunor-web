@@ -13,6 +13,7 @@ class ThunorConfig(AppConfig):
     def ready(self):
         # Set the site name now so we don't have to hit the DB on every view
         from django.contrib.sites.models import Site
+
         try:
             settings.SITE_NAME = Site.objects.get_current().name
         except (ProgrammingError, OperationalError):
@@ -21,13 +22,13 @@ class ThunorConfig(AppConfig):
             settings.SITE_NAME = 'Thunor'
 
         # Add a hook for new users to get added to a default group
-        post_save.connect(add_to_default_group,
-                          sender=settings.AUTH_USER_MODEL)
+        post_save.connect(add_to_default_group, sender=settings.AUTH_USER_MODEL)
 
 
 def add_to_default_group(sender, **kwargs):
-    user = kwargs["instance"]
-    if kwargs["created"]:
+    user = kwargs['instance']
+    if kwargs['created']:
         from django.contrib.auth.models import Group
+
         group, _ = Group.objects.get_or_create(name='Public')
         user.groups.add(group)

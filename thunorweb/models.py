@@ -12,16 +12,14 @@ class HTSDataset(models.Model):
         permissions = (
             ('view_plots', 'View plots'),
             ('view_plate_layout', 'View plate layout'),
-            ('download_data', 'Download data')
+            ('download_data', 'Download data'),
         )
 
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL,
-                              on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     name = models.TextField()
     creation_date = models.DateTimeField(auto_now_add=True)
     modified_date = models.DateTimeField(auto_now=True)
-    deleted_date = models.DateTimeField(null=True, default=None,
-                                        editable=False)
+    deleted_date = models.DateTimeField(null=True, default=None, editable=False)
     creator = models.TextField(null=True)
     license_text = models.TextField(null=True)
 
@@ -43,6 +41,7 @@ class HTSDataset(models.Model):
         from django.core.files import File
 
         from thunorweb.plate_parsers import PlateFileParser
+
         with open(filename, 'rb') as f:
             pfp = PlateFileParser(File(f), dataset=self)
             pfp.parse_all()
@@ -75,15 +74,12 @@ class CellLine(models.Model):
 
 class CellLineTag(models.Model):
     class Meta:
-        unique_together = (('owner', 'tag_category', 'tag_name'), )
-        permissions = (
-            ('view', 'View tag'),
-        )
+        unique_together = (('owner', 'tag_category', 'tag_name'),)
+        permissions = (('view', 'View tag'),)
 
     tag_name = models.TextField()
     tag_category = models.TextField()
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL,
-                              on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     cell_lines = models.ManyToManyField(CellLine, related_name='tags')
 
 
@@ -100,15 +96,12 @@ class Drug(models.Model):
 
 class DrugTag(models.Model):
     class Meta:
-        unique_together = (('owner', 'tag_category', 'tag_name'), )
-        permissions = (
-            ('view', 'View tag'),
-        )
+        unique_together = (('owner', 'tag_category', 'tag_name'),)
+        permissions = (('view', 'View tag'),)
 
     tag_name = models.TextField()
     tag_category = models.TextField()
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL,
-                              on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     drugs = models.ManyToManyField(Drug, related_name='tags')
 
 
@@ -118,7 +111,7 @@ class DrugTagGroupObjectPermission(GroupObjectPermissionBase):
 
 class Plate(models.Model, PlateMap):
     class Meta:
-        unique_together = (("dataset", "name"), )
+        unique_together = (('dataset', 'name'),)
 
     dataset = models.ForeignKey(HTSDataset, on_delete=models.CASCADE)
     name = models.TextField()
@@ -136,6 +129,7 @@ class Plate(models.Model, PlateMap):
         else:
             return 'Unnamed, unsized plate'
 
+
 # Note about indexes: I've removed foreign key indexes for some fields where
 # the unique_together constraint has those fields covered by a unique
 # constraint, because (in postgres at least) this already creates an index
@@ -143,7 +137,7 @@ class Plate(models.Model, PlateMap):
 
 class Well(models.Model):
     class Meta:
-        unique_together = (('plate', 'well_num'), )
+        unique_together = (('plate', 'well_num'),)
 
     plate = models.ForeignKey(Plate, db_index=False, on_delete=models.CASCADE)
     well_num = models.IntegerField()
@@ -152,7 +146,7 @@ class Well(models.Model):
 
 class WellMeasurement(models.Model):
     class Meta:
-        unique_together = (("well", "assay", "timepoint"), )
+        unique_together = (('well', 'assay', 'timepoint'),)
 
     well = models.ForeignKey(Well, db_index=False, on_delete=models.CASCADE)
     assay = models.TextField()
@@ -162,7 +156,7 @@ class WellMeasurement(models.Model):
 
 class WellDrug(models.Model):
     class Meta:
-        unique_together = (("well", "drug"), ("well", "order"))
+        unique_together = (('well', 'drug'), ('well', 'order'))
 
     well = models.ForeignKey(Well, db_index=False, on_delete=models.CASCADE)
     drug = models.ForeignKey(Drug, null=True, on_delete=models.CASCADE)
@@ -170,15 +164,17 @@ class WellDrug(models.Model):
     dose = models.FloatField(null=True)
 
     def __str__(self):
-        return '%.2eM of %s in well %d on plate %s' % (self.dose,
-                                                       self.drug.name,
-                                                       self.well.well_num,
-                                                       self.well.plate.name)
+        return '%.2eM of %s in well %d on plate %s' % (
+            self.dose,
+            self.drug.name,
+            self.well.well_num,
+            self.well.plate.name,
+        )
 
 
 class WellStatistic(models.Model):
     class Meta:
-        unique_together = (('well', 'stat_name'), )
+        unique_together = (('well', 'stat_name'),)
 
     well = models.ForeignKey(Well, on_delete=models.CASCADE)
     stat_name = models.TextField()
@@ -188,7 +184,7 @@ class WellStatistic(models.Model):
 
 class CurveFitSet(models.Model):
     class Meta:
-        unique_together = (('dataset', 'stat_type', 'viability_time'), )
+        unique_together = (('dataset', 'stat_type', 'viability_time'),)
 
     dataset = models.ForeignKey(HTSDataset, on_delete=models.CASCADE)
     stat_type = models.CharField(max_length=10)
@@ -203,7 +199,7 @@ class CurveFitSet(models.Model):
 
 class CurveFit(models.Model):
     class Meta:
-        unique_together = (('fit_set', 'cell_line', 'drug'), )
+        unique_together = (('fit_set', 'cell_line', 'drug'),)
 
     fit_set = models.ForeignKey(CurveFitSet, on_delete=models.CASCADE)
     cell_line = models.ForeignKey(CellLine, on_delete=models.CASCADE)
@@ -218,7 +214,7 @@ class CurveFit(models.Model):
 
 class HTSDatasetFile(models.Model):
     class Meta:
-        unique_together = (('dataset', 'file_type'), )
+        unique_together = (('dataset', 'file_type'),)
 
     dataset = models.ForeignKey(HTSDataset, on_delete=models.CASCADE)
     file_type = models.TextField()
