@@ -15,8 +15,8 @@ import os
 import sys
 
 import sentry_sdk
-from sentry_sdk.integrations.logging import LoggingIntegration
 from django.contrib import messages
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 import thunorweb
 

@@ -1,10 +1,10 @@
 import json
 
+import sentry_sdk
 from django import template
 from django.core.serializers import serialize
 from django.db.models.query import QuerySet
 from django.utils.safestring import mark_safe
-import sentry_sdk
 
 import thunorweb
 
