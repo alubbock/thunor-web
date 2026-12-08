@@ -11,6 +11,7 @@ class NonHtmlDebugToolbarMiddleware(object):
     Special handling for json (pretty printing) and
     binary data (only show data length)
     """
+
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -18,8 +19,11 @@ class NonHtmlDebugToolbarMiddleware(object):
         response = self.get_response(request)
         if request.GET.get('debug') == '':
             if response['Content-Type'] == 'application/octet-stream':
-                new_content = '<html><body>Binary Data, ' \
-                    'Length: {}</body></html>'.format(len(response.content))
+                new_content = (
+                    '<html><body>Binary Data, Length: {}</body></html>'.format(
+                        len(response.content)
+                    )
+                )
                 response = HttpResponse(new_content)
             elif response['Content-Type'] != 'text/html':
                 content = response.content
@@ -28,7 +32,8 @@ class NonHtmlDebugToolbarMiddleware(object):
                     content = json.dumps(json_, sort_keys=True, indent=2)
                 except ValueError:
                     pass
-                response = HttpResponse('<html><body><pre>{}'
-                                        '</pre></body></html>'.format(content))
+                response = HttpResponse(
+                    '<html><body><pre>{}</pre></body></html>'.format(content)
+                )
 
         return response

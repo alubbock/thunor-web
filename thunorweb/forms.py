@@ -13,8 +13,7 @@ class CentredAuthForm(allauth_forms.LoginForm):
 
         self.helper = FormHelper()
         self.helper.form_class = 'form-vertical'
-        self.helper.add_input(Submit('submit', 'Log in',
-                                     css_class='btn-block'))
+        self.helper.add_input(Submit('submit', 'Log in', css_class='btn-block'))
 
 
 class AddEmailForm(allauth_forms.AddEmailForm):
@@ -68,8 +67,7 @@ class SignUpForm(allauth_forms.SignupForm):
         self.helper = FormHelper()
         self.fields['email'].widget.attrs.update({'autofocus': 'autofocus'})
         self.helper.form_class = 'form-vertical'
-        self.helper.add_input(Submit('submit', 'Sign Up',
-                                     css_class='btn-block'))
+        self.helper.add_input(Submit('submit', 'Sign Up', css_class='btn-block'))
 
 
 class GroupAdminForm(forms.ModelForm):
@@ -79,11 +77,10 @@ class GroupAdminForm(forms.ModelForm):
 
     # Add list of users to group selection form
     users = forms.ModelMultipleChoiceField(
-         queryset=get_user_model().objects.all(),
-         required=False,
-         widget=FilteredSelectMultiple('users', False,
-                                       attrs={'readonly': True}),
-         label='Users'
+        queryset=get_user_model().objects.all(),
+        required=False,
+        widget=FilteredSelectMultiple('users', False, attrs={'readonly': True}),
+        label='Users',
     )
 
     def __init__(self, *args, **kwargs):

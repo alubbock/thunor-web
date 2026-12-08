@@ -15,29 +15,37 @@ class ThunorBld(ThunorCmdHelper):
 
     def _build_webpack(self):
         self._log.info('Build webpack container')
-        return self._run_cmd(['docker', 'build', '-t', 'thunorweb_webpack',
-                              'thunorweb/webpack'])
+        return self._run_cmd(
+            ['docker', 'build', '-t', 'thunorweb_webpack', 'thunorweb/webpack']
+        )
 
     @property
     def _volume_webpack_bundles(self):
-        return os.path.join(
-            self.cwd if self.args.dev else self.deploy_dir,
-            '_state/webpack-bundles'
-        ) + ':/thunor/_state/webpack-bundles'
+        return (
+            os.path.join(
+                self.cwd if self.args.dev else self.deploy_dir, '_state/webpack-bundles'
+            )
+            + ':/thunor/_state/webpack-bundles'
+        )
 
     @property
     def _volume_webpack_static(self):
-        return os.path.join(
-            self.cwd if self.args.dev else self.deploy_dir,
-            '_state/thunor-static-build'
-        ) + ':/thunor/_state/thunor-static'
+        return (
+            os.path.join(
+                self.cwd if self.args.dev else self.deploy_dir,
+                '_state/thunor-static-build',
+            )
+            + ':/thunor/_state/thunor-static'
+        )
 
     @property
     def _volume_thunor_files(self):
-        return os.path.join(
-            self.cwd if self.args.dev else self.deploy_dir,
-            '_state/thunor-files'
-        ) + ':/thunor/_state/thunor-files'
+        return (
+            os.path.join(
+                self.cwd if self.args.dev else self.deploy_dir, '_state/thunor-files'
+            )
+            + ':/thunor/_state/thunor-files'
+        )
 
     def generate_static(self):
         self._build_webpack()
@@ -54,8 +62,7 @@ class ThunorBld(ThunorCmdHelper):
             return True
 
         self._log.info('Collect static files')
-        return self._run_cmd([self._python, 'manage.py', 'collectstatic',
-                              '--no-input'])
+        return self._run_cmd([self._python, 'manage.py', 'collectstatic', '--no-input'])
 
     def make_static(self):
         self.generate_static()
@@ -74,11 +81,14 @@ class ThunorBld(ThunorCmdHelper):
             base_cmd += ['--push']
         for tag in self.args.tags.split(','):
             base_cmd += ['-t', tag]
-        self._run_cmd(base_cmd +
-                      ['--build-arg',
-                       'THUNORWEB_VERSION={}'.format(
-                            thunorweb_version),
-                       self.cwd])
+        self._run_cmd(
+            base_cmd
+            + [
+                '--build-arg',
+                'THUNORWEB_VERSION={}'.format(thunorweb_version),
+                self.cwd,
+            ]
+        )
         if 'cleanup' in self.args and self.args.cleanup:
             self._rmdir('_state/thunor-static-build')
 
@@ -86,22 +96,26 @@ class ThunorBld(ThunorCmdHelper):
         self._log.info('Initialize staging environment files')
         self._mkdir(self.deploy_dir)
         self._prepare_deployment_common(self.deploy_dir)
-        self._copy('config-examples/nginx.site-basic.conf',
-                   os.path.join(self.deploy_dir,
-                                '_state/nginx-config/nginx.site.conf'))
-        self._copy('config-examples/docker-compose.complete.yml',
-                   os.path.join(self.deploy_dir,
-                                'docker-compose.yml'))
-        self._copy('docker-compose.services.yml',
-                   os.path.join(self.deploy_dir, 'docker-compose.services.yml'))
+        self._copy(
+            'config-examples/nginx.site-basic.conf',
+            os.path.join(self.deploy_dir, '_state/nginx-config/nginx.site.conf'),
+        )
+        self._copy(
+            'config-examples/docker-compose.complete.yml',
+            os.path.join(self.deploy_dir, 'docker-compose.yml'),
+        )
+        self._copy(
+            'docker-compose.services.yml',
+            os.path.join(self.deploy_dir, 'docker-compose.services.yml'),
+        )
         self._replace_in_file(
             os.path.join(self.deploy_dir, 'docker-compose.services.yml'),
             'image: alubbock/thunorweb:latest',
-            'image: alubbock/thunorweb:dev'
+            'image: alubbock/thunorweb:dev',
         )
 
     def init_test(self):
-        """ Minimal init for unit testing/CI purposes """
+        """Minimal init for unit testing/CI purposes"""
         self._init_test_files()
         self.args.platform = None
         self.args.tags = self._DEFAULT_TAGS
@@ -111,46 +125,55 @@ class ThunorBld(ThunorCmdHelper):
     def run_tests(self):
         if self.args.dev:
             self._log.info('Run tests (dev environment)')
-            self._run_cmd([self._python, '-m', 'coverage', 'run',
-                           'manage.py', 'test'])
+            self._run_cmd([self._python, '-m', 'coverage', 'run', 'manage.py', 'test'])
         else:
-            compose_file = os.path.join(self.deploy_dir,
-                                        'docker-compose.yml')
+            compose_file = os.path.join(self.deploy_dir, 'docker-compose.yml')
             base_cmd = ['docker', 'compose', '-f', compose_file]
             self._log.info('Start database (if not already up)')
             self._run_cmd(base_cmd + ['up', '-d', 'postgres', 'redis'])
             self._wait_postgres(compose_file=compose_file)
             try:
                 self._log.info('Run tests (staging environment)')
-                self._run_cmd(base_cmd + ['run', '--rm',
-                                          '-e', 'THUNORHOME=/thunor',
-                                          'app',
-                                          'python', 'manage.py', 'test'])
+                self._run_cmd(
+                    base_cmd
+                    + [
+                        'run',
+                        '--rm',
+                        '-e',
+                        'THUNORHOME=/thunor',
+                        'app',
+                        'python',
+                        'manage.py',
+                        'test',
+                    ]
+                )
             finally:
                 self._log.info('Shutdown and clean up containers')
                 self._run_cmd(base_cmd + ['down', '-v'])
 
     def init_dev(self):
-        """ Initialise development environment """
+        """Initialise development environment"""
         self.args.dev = True
         self._check_docker_compose()
 
         if os.path.exists(os.path.join(self.cwd, '_state')):
-            raise ValueError('_state directory already exists. Is Thunor Web '
-                             'already installed?')
+            raise ValueError(
+                '_state directory already exists. Is Thunor Web already installed?'
+            )
 
         self._log.info('Initialize dev environment files')
         # Dev config
         self._copy('config-examples/thunor-dev.env', 'thunor-dev.env')
         self._generate_random_key('thunor-dev.env', '{{DJANGO_SECRET_KEY}}')
         self._generate_random_key('thunor-dev.env', '{{POSTGRES_PASSWORD}}')
-        self._copy('config-examples/docker-compose.postgresonly.yml',
-                   'docker-compose.yml')
+        self._copy(
+            'config-examples/docker-compose.postgresonly.yml', 'docker-compose.yml'
+        )
 
         self._replace_in_file(
             os.path.join(self.cwd, 'docker-compose.yml'),
             '- thunor-db.env',
-            '- thunor-dev.env'
+            '- thunor-dev.env',
         )
         self._init_test_files()
 
@@ -177,28 +200,37 @@ class ThunorBld(ThunorCmdHelper):
 
         print('\nQuickstart complete! Next steps:')
 
-        print('* Create an admin account with '
-              '"python thunorctl.py createsuperuser"')
+        print('* Create an admin account with "python thunorctl.py createsuperuser"')
 
-        print('* Run "python manage.py runserver" to start the development '
-              'server')
+        print('* Run "python manage.py runserver" to start the development server')
 
     def _parser(self):
         parser = argparse.ArgumentParser(prog='thunorctl.py')
-        parser.add_argument('--dev', action='store_true',
-                            help='Developer mode (app runs outside of Docker)')
-        parser.add_argument('--debug', action='store_true', default=False,
-                            help='Debug mode (increase verbosity)')
-        parser.add_argument('--dry-run', action='store_true', default=False,
-                            help='Dry run (don\'t execute any commands, '
-                                 'just show them)')
+        parser.add_argument(
+            '--dev',
+            action='store_true',
+            help='Developer mode (app runs outside of Docker)',
+        )
+        parser.add_argument(
+            '--debug',
+            action='store_true',
+            default=False,
+            help='Debug mode (increase verbosity)',
+        )
+        parser.add_argument(
+            '--dry-run',
+            action='store_true',
+            default=False,
+            help="Dry run (don't execute any commands, just show them)",
+        )
 
         subparsers = parser.add_subparsers()
 
         parser_make_static = subparsers.add_parser(
-            'makestatic', help='Generate static files and collect them in '
-                               'Django. Equivalent to generatestatic and '
-                               'collectstatic called sequentially.'
+            'makestatic',
+            help='Generate static files and collect them in '
+            'Django. Equivalent to generatestatic and '
+            'collectstatic called sequentially.',
         )
         parser_make_static.set_defaults(func=self.make_static)
 
@@ -216,40 +248,50 @@ class ThunorBld(ThunorCmdHelper):
             'build', help='Build Thunor Web Docker container'
         )
         parser_build.add_argument(
-            '--cleanup', action='store_true', default=False,
-            help='Cleanup intermediate build files'
+            '--cleanup',
+            action='store_true',
+            default=False,
+            help='Cleanup intermediate build files',
         )
         parser_build.add_argument(
-            '--platform', default=None,
-            help='Target platform (e.g. linux/amd64). Defaults to host platform.'
+            '--platform',
+            default=None,
+            help='Target platform (e.g. linux/amd64). Defaults to host platform.',
         )
-        parser_build.add_argument('--push', action='store_true', default=False,
-                            help='Push to repo after build')
-        parser_build.add_argument('--tags', default=ThunorBld._DEFAULT_TAGS,
-                            help='Tags to use when building container '
-                                 '(comma separated)')
+        parser_build.add_argument(
+            '--push',
+            action='store_true',
+            default=False,
+            help='Push to repo after build',
+        )
+        parser_build.add_argument(
+            '--tags',
+            default=ThunorBld._DEFAULT_TAGS,
+            help='Tags to use when building container (comma separated)',
+        )
         parser_build.set_defaults(func=self.thunorweb_build)
 
         parser_init = subparsers.add_parser(
-            'init', help='Generate example configuration and prepare '
-                         'development environment'
+            'init',
+            help='Generate example configuration and prepare development environment',
         )
         parser_init.set_defaults(func=self.init_dev)
 
         parser_test_init = subparsers.add_parser(
-            'testinit', help='Generate an environment for testing only. '
-                             'Intended for continuous integration services.'
+            'testinit',
+            help='Generate an environment for testing only. '
+            'Intended for continuous integration services.',
         )
         parser_test_init.set_defaults(func=self.init_test)
 
         parser_tests = subparsers.add_parser(
-            'test', help='Run unit tests; use --dev flag to run outside of '
-                         'Docker, or build Docker container first'
+            'test',
+            help='Run unit tests; use --dev flag to run outside of '
+            'Docker, or build Docker container first',
         )
         parser_tests.set_defaults(func=self.run_tests)
 
-        parser.add_argument('--version', action='version',
-                            version=thunorweb_version)
+        parser.add_argument('--version', action='version', version=thunorweb_version)
 
         return parser
 

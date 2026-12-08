@@ -6,11 +6,12 @@ from django.utils.cache import get_conditional_response
 
 
 def not_modified(request, etag=None, last_modified=None):
-    return get_conditional_response(
-        request,
-        etag=etag,
-        last_modified=timegm(last_modified.utctimetuple())
-    ) is not None
+    return (
+        get_conditional_response(
+            request, etag=etag, last_modified=timegm(last_modified.utctimetuple())
+        )
+        is not None
+    )
 
 
 class AutoExtendList(list):
