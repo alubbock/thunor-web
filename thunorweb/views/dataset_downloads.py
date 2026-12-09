@@ -170,7 +170,7 @@ def download_fit_params(request, dataset_id, stat_type):
 def _generate_dataset_hdf5(dataset, regenerate_cache=False):
     file_name = 'dataset_{}.h5'.format(dataset.id)
     file_type = 'dataset_hdf5'
-    file_type_protocol = 1
+    file_type_protocol = 2
 
     mod_date = timezone.now()
     file = _cached_file(dataset, file_type, file_type_protocol)

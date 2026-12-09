@@ -21,9 +21,9 @@ jobs:
         with:
           python-version: '3.15'
       - name: Lint with ruff
-        run: uv run --group dev ruff check .
+        run: uv run --only-group dev ruff check .
       - name: Check formatting with ruff
-        run: uv run --group dev ruff format --check .
+        run: uv run --only-group dev ruff format --check .
   build:
     runs-on: ubuntu-latest
     steps:
@@ -36,6 +36,9 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.15'
+      # h5py is built from source where it has no wheels for this Python
+      - name: Install HDF5 headers
+        run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
       - name: Run thunorbld.py init
         run: python thunorbld.py init
       - name: Test suite
