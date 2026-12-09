@@ -784,6 +784,11 @@ class PlateFileParser(object):
                 'File type not supported: {}'.format(file_type or mimetype)
             )
 
+    def _delete_stored_platefile(self):
+        """Database rows are rolled back on error, but stored files are not"""
+        if self._db_platefile is not None:
+            self._db_platefile.file.delete(save=False)
+
     def parse_all(self):
         self._results = []
         while self._has_more_platefiles():
@@ -800,6 +805,6 @@ class PlateFileParser(object):
                 )
             except PlateFileParseException as e:
                 self._results.append({'success': False, 'error': e})
-                self.plate_file.delete()
+                self._delete_stored_platefile()
 
         return self._results
