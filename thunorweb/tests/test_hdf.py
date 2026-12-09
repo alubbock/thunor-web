@@ -95,6 +95,11 @@ class TestHdfRoundTrip(HdfTestCase):
 
 
 class TestHdfDownloadCache(HdfTestCase):
+    def assert_only_current_download(self, dataset):
+        stored = [p.name for p in self.media_root.glob('downloads/*')]
+        current = HTSDatasetFile.objects.get(dataset=dataset).file.name
+        self.assertEqual([f'downloads/{name}' for name in stored], [current])
+
     def test_protocol_1_download_is_regenerated(self):
         dataset = self.create_dataset()
         self.upload(dataset, ('data.h5', hdf_bytes(SINGLE_DRUG_WELLS)))
@@ -108,6 +113,17 @@ class TestHdfDownloadCache(HdfTestCase):
         old.refresh_from_db()
         self.assertEqual(old.file_type_protocol, 2)
         self.assertIsNotNone(thunor.io.read_hdf(io.BytesIO(download)))
+        self.assert_only_current_download(dataset)
+
+    def test_regenerated_download_replaces_previous_file(self):
+        dataset = self.create_dataset()
+        self.upload(dataset, ('data.h5', hdf_bytes(SINGLE_DRUG_WELLS)))
+        self.download_hdf(dataset)
+        dataset.save()
+
+        self.download_hdf(dataset)
+
+        self.assert_only_current_download(dataset)
 
 
 class TestHdfUploadErrors(HdfTestCase):

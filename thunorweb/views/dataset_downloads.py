@@ -189,6 +189,10 @@ def _generate_dataset_hdf5(dataset, regenerate_cache=False):
         buf = BytesIO()
         write_hdf(df_data, buf)
         buf.seek(0)
+        previous = HTSDatasetFile.objects.filter(
+            dataset=dataset, file_type=file_type
+        ).first()
+        previous_name = previous.file.name if previous else None
         fn_prefixed = os.path.join(settings.DOWNLOADS_PREFIX, file_name)
         stored_file = default_storage.save(fn_prefixed, ContentFile(buf.read()))
         df, created = HTSDatasetFile.objects.get_or_create(
@@ -201,6 +205,11 @@ def _generate_dataset_hdf5(dataset, regenerate_cache=False):
             df.file = stored_file
             df.creation_date = mod_date
             df.save()
+
+        # Remove the file this replaces, which may be in a legacy format. This
+        # comes last so a concurrent download is never left without its file.
+        if previous_name and previous_name != stored_file:
+            default_storage.delete(previous_name)
 
     return df
 
