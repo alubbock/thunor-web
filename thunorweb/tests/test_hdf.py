@@ -6,8 +6,8 @@ import thunor.io
 from django.core.files.base import ContentFile
 from django.urls import reverse
 
+from thunorweb.hdf_reader import HDF_UNREADABLE_MESSAGE
 from thunorweb.models import HTSDatasetFile, Well, WellDrug, WellMeasurement
-from thunorweb.plate_parsers import HDF_UNREADABLE_MESSAGE
 from thunorweb.tests.test_uploads import SINGLE_DRUG_WELLS, UploadTestCase, plate_csv
 
 COMBINATION_WELLS = {

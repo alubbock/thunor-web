@@ -409,5 +409,13 @@ LOGGING = {
     },
 }
 
+# Limits on reading an uploaded HDF5 file. The memory limit applies to the
+# address space of the reading process, is only enforced on Linux, and is
+# disabled by setting it to 0
+THUNOR_HDF_TIME_LIMIT_SECONDS = int(
+    os.environ.get('THUNOR_HDF_TIME_LIMIT_SECONDS', 120)
+)
+THUNOR_HDF_MEMORY_LIMIT_MB = int(os.environ.get('THUNOR_HDF_MEMORY_LIMIT_MB', 2048))
+
 # Quality control settings
 THUNOR_REQUIRE_CONTROLS = True
