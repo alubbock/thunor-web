@@ -1,6 +1,7 @@
 import collections
 import collections.abc
 import itertools
+import logging
 import re
 from datetime import timedelta
 
@@ -9,7 +10,7 @@ import pandas as pd
 import xlrd
 from django.conf import settings
 from django.core.files import File
-from django.db import IntegrityError, transaction
+from django.db import DataError, IntegrityError, ProgrammingError, transaction
 from django.utils import timezone
 from thunor.io import (
     STANDARD_PLATE_SIZES,
@@ -28,6 +29,25 @@ from .models import (
     Well,
     WellDrug,
     WellMeasurement,
+)
+
+logger = logging.getLogger(__name__)
+
+HDF_INVALID_CONTENTS_MESSAGE = (
+    'This HDF5 file could be opened, but it does not contain a valid Thunor '
+    'dataset. Some data may be missing, duplicated or of the wrong type.'
+)
+
+# Raised when importing data which is missing, duplicated or of the wrong type
+_INVALID_DATA_ERRORS = (
+    AttributeError,
+    KeyError,
+    OverflowError,
+    TypeError,
+    ValueError,
+    DataError,
+    IntegrityError,
+    ProgrammingError,
 )
 
 
@@ -88,11 +108,13 @@ class PlateFileParser(object):
         self.dataset = dataset
         self.file_format = None
         self._db_platefile = None
-        self._plate_objects = {}
         self._results = []
-        self._well_sets = {}
+        self._load_existing_wells()
 
-        # Get existing well and plate objects
+    def _load_existing_wells(self):
+        """Cache the plate and well objects already in the database"""
+        self._plate_objects = {}
+        self._well_sets = {}
         for w in Well.objects.filter(plate__dataset_id=self.dataset.id).select_related(
             'plate'
         ):
@@ -449,7 +471,12 @@ class PlateFileParser(object):
         self._create_db_platefile()
         self.plate_file.close()
 
-        self._import_thunor(df_data)
+        # Unlike the other formats, the contents are not validated on reading
+        try:
+            self._import_thunor(df_data)
+        except _INVALID_DATA_ERRORS as e:
+            logger.exception('Invalid data in HDF5 upload')
+            raise PlateFileParseException(HDF_INVALID_CONTENTS_MESSAGE) from e
 
     @transaction.atomic
     def parse_thunor_vanderbilt_hts(self, sep='\t'):
@@ -806,5 +833,7 @@ class PlateFileParser(object):
             except PlateFileParseException as e:
                 self._results.append({'success': False, 'error': e})
                 self._delete_stored_platefile()
+                # Discard cached objects which have been rolled back
+                self._load_existing_wells()
 
         return self._results

@@ -7,7 +7,14 @@ from django.core.files.base import ContentFile
 from django.urls import reverse
 
 from thunorweb.hdf_reader import HDF_UNREADABLE_MESSAGE
-from thunorweb.models import HTSDatasetFile, Well, WellDrug, WellMeasurement
+from thunorweb.models import (
+    HTSDatasetFile,
+    PlateFile,
+    Well,
+    WellDrug,
+    WellMeasurement,
+)
+from thunorweb.plate_parsers import HDF_INVALID_CONTENTS_MESSAGE
 from thunorweb.tests.test_uploads import SINGLE_DRUG_WELLS, UploadTestCase, plate_csv
 
 COMBINATION_WELLS = {
@@ -22,6 +29,40 @@ def hdf_bytes(wells):
     buffer = io.BytesIO()
     thunor.io.write_hdf(df_data, buffer)
     return buffer.getvalue()
+
+
+def invalid_hdf_bytes(corrupt):
+    df_data = thunor.io._read_hdf_unstacked(hdf_bytes(COMBINATION_WELLS))
+    corrupt(df_data)
+    buffer = io.BytesIO()
+    thunor.io.write_hdf(df_data, buffer)
+    return buffer.getvalue()
+
+
+def drop_plate_column(df_data):
+    df_data.doses = df_data.doses.drop(columns='plate')
+
+
+def drop_value_column(df_data):
+    df_data.assays = df_data.assays.drop(columns='value')
+
+
+def text_well_numbers(df_data):
+    df_data.doses['well_num'] = 'x'
+
+
+def huge_well_numbers(df_data):
+    df_data.doses['well_num'] = 10**6
+
+
+def numeric_timepoints(df_data):
+    df_data.assays.index = df_data.assays.index.set_levels(
+        range(len(df_data.assays.index.levels[2])), level='timepoint'
+    )
+
+
+def duplicate_wells(df_data):
+    df_data.doses = pd.concat([df_data.doses] * 2)
 
 
 def legacy_hdf_bytes():
@@ -133,3 +174,33 @@ class TestHdfUploadErrors(HdfTestCase):
     def test_corrupt_file(self):
         content = hdf_bytes(SINGLE_DRUG_WELLS)[:4096]
         self.assert_rejected('corrupt.h5', content, HDF_UNREADABLE_MESSAGE)
+
+    def test_invalid_contents(self):
+        for corrupt in (
+            drop_plate_column,
+            drop_value_column,
+            text_well_numbers,
+            huge_well_numbers,
+            numeric_timepoints,
+            duplicate_wells,
+        ):
+            with self.subTest(corrupt.__name__):
+                with self.assertLogs('thunorweb.plate_parsers', 'ERROR'):
+                    self.assert_rejected(
+                        'invalid.h5',
+                        invalid_hdf_bytes(corrupt),
+                        HDF_INVALID_CONTENTS_MESSAGE,
+                    )
+
+    def test_failed_file_does_not_affect_next_in_batch(self):
+        dataset = self.create_dataset()
+
+        with self.assertLogs('thunorweb.plate_parsers', 'ERROR'):
+            response = self.upload(
+                dataset,
+                ('invalid.h5', invalid_hdf_bytes(duplicate_wells)),
+                ('good.h5', hdf_bytes(SINGLE_DRUG_WELLS)),
+            )
+
+        self.assertEqual(response['errorkeys'], [0])
+        self.assertEqual(PlateFile.objects.filter(dataset=dataset).count(), 1)
