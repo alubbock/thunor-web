@@ -3,7 +3,7 @@ name = "thunor-web"
 version = "0.0.0"
 requires-python = ">=3.12"
 dependencies = [
-    "thunor>=1.0,<2",
+    "thunor>=2,<3",
     "numpy==2.5.5",
     "pandas==3.1.2",
     "plotly==7.2.0",
