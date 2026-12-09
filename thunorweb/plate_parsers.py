@@ -1,7 +1,6 @@
 import collections
 import collections.abc
 import itertools
-import logging
 import re
 from datetime import timedelta
 
@@ -14,14 +13,13 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from thunor.io import (
     STANDARD_PLATE_SIZES,
-    HDFReadError,
     PlateFileParseException,
     PlateMap,
-    _read_hdf_unstacked,
     read_incucyte,
     read_vanderbilt_hts,
 )
 
+from .hdf_reader import read_hdf_upload
 from .models import (
     CellLine,
     Drug,
@@ -30,16 +28,6 @@ from .models import (
     Well,
     WellDrug,
     WellMeasurement,
-)
-
-logger = logging.getLogger(__name__)
-
-HDF_UNREADABLE_MESSAGE = (
-    'This HDF5 file could not be read. It may be damaged, or saved by an older '
-    'version of Thunor, which is no longer accepted for security reasons. If it '
-    'was downloaded from Thunor Web, download it again. Otherwise, ask whoever '
-    'supplied it, or your Thunor Web administrator, to convert it to the Thunor '
-    '2.0 format.'
 )
 
 
@@ -457,11 +445,7 @@ class PlateFileParser(object):
     def parse_thunor_h5(self):
         self.file_format = 'HDF5'
 
-        try:
-            df_data = _read_hdf_unstacked(self.plate_file.read())
-        except HDFReadError as e:
-            logger.info('Unreadable HDF5 upload: %s', e)
-            raise PlateFileParseException(HDF_UNREADABLE_MESSAGE) from e
+        df_data = read_hdf_upload(self.plate_file)
         self._create_db_platefile()
         self.plate_file.close()
 
