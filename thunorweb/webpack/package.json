@@ -45,7 +45,7 @@
     "webpack-bundle-tracker": "^3.0.0"
   },
   "overrides": {
-    "node-sass": "npm:sass@^1.33.0"
+    "node-sass": "npm:sass@^2.0.0"
   },
   "browserify": {
     "transform": [
