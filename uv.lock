@@ -335,15 +335,15 @@ wheels = [
 
 [[package]]
 name = "django-guardian"
-version = "3.5.3"
+version = "3.5.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/84/88/b7ef5cc3dc079ebb7e3183d5d31db44be8ae83c29dc08f40aa60755db21b/django_guardian-3.5.3.tar.gz", hash = "sha256:049cbc325643b4d3c7a9f35400d3a811f315730b61e2e8c55bbcc1abeb1ed13c", size = 125000, upload-time = "2026-12-10T08:13:43.217Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/23/cc/57e4d8736fd40de667b60e0645427c4dd57c452c78d0ac23d1838b21ad20/django_guardian-3.5.4.tar.gz", hash = "sha256:a9d18c85f1c726595e8e4cb992058b229fcd3a0ee62ff9e7d12cfbc3dbac4f71", size = 132009, upload-time = "2026-12-22T00:06:48.258Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ad/90/e75cdfa8705262954029fc4495561bf181a5b4a75ce3cb86ab79749aa71f/django_guardian-3.5.3-py3-none-any.whl", hash = "sha256:c79911fd791842c4d0d11766c69007a6d29fa23cf58a58b01a1b44f9af9a5a02", size = 160151, upload-time = "2026-12-10T08:13:41.896Z" },
+    { url = "https://files.pythonhosted.org/packages/20/01/c2d69c05895ecf65866929dba96fa364b69d9c3c332c21abbe86624a85c3/django_guardian-3.5.4-py3-none-any.whl", hash = "sha256:ca575e9411ea3e36bd61fbdf78b26e2f8cfc63522c8b15f51b8a418e599621ed", size = 167995, upload-time = "2026-12-22T00:06:46.943Z" },
 ]
 
 [[package]]
@@ -1187,7 +1187,7 @@ requires-dist = [
     { name = "django-allauth", specifier = "==65.23.2" },
     { name = "django-crispy-forms", specifier = "==2.7" },
     { name = "django-custom-user", specifier = "==1.1" },
-    { name = "django-guardian", specifier = "==3.5.3" },
+    { name = "django-guardian", specifier = "==3.5.4" },
     { name = "django-invitations", specifier = "==2.1.0" },
     { name = "django-redis", specifier = "==7.0.0" },
     { name = "django-storages", extras = ["s3"], specifier = "==1.14.6" },
