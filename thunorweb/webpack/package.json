@@ -41,7 +41,7 @@
     "style-loader": "^4.0.0",
     "terser-webpack-plugin": "^5.6.1",
     "webpack": "^5.94.0",
-    "webpack-cli": "^7.0.0",
+    "webpack-cli": "^8.0.0",
     "webpack-bundle-tracker": "^3.0.0"
   },
   "overrides": {
